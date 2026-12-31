@@ -27,7 +27,7 @@ def generate_transactions(n, seed=42, drift=False):
         amount = amount * 1.3
         amount[is_fraud] = rng.lognormal(mean=5.8, sigma=0.8, size=n_fraud)
         hour[is_fraud] = rng.integers(7, 24, size=n_fraud)
-        distance_km[is_fraud] = rng.exponential(scale=20, size=n_fraud)
+        distance_km[is_fraud] = rng.uniform(15, 60, size=n_fraud)
 
     return pd.DataFrame({
         "transaction_id": np.arange(n),

@@ -1,3 +1,5 @@
+import sys
+
 import mlflow
 import pandas as pd
 from mlflow import MlflowClient
@@ -44,12 +46,14 @@ def train(path="data/transactions.csv"):
 
     print(f"recall={recall:.2f} precision={precision:.2f}")
 
-    if recall >= MIN_RECALL:
+    passed = recall >= MIN_RECALL
+    if passed:
         MlflowClient().set_registered_model_alias(MODEL_NAME, "production", info.registered_model_version)
         print(f"Quality gate PASSED: version {info.registered_model_version} is now @production")
     else:
         print(f"Quality gate FAILED: recall below {MIN_RECALL}, model not promoted")
+    return passed
 
 
 if __name__ == "__main__":
-    train()
+    sys.exit(0 if train() else 1)
