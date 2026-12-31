@@ -1,1 +1,1 @@
-{"drift": false, "drifted_columns": 0, "share": 0.0, "rows_checked": 500}
+{"drift": true, "drifted_columns": 1, "share": 0.25, "rows_checked": 2000}

@@ -53,4 +53,36 @@ def predict_batch(batch_df, batch_id):
     if pdf.empty:
         return
     pdf["prediction"] = model.predict(pdf[FEATURES])
-    pdf["fraud_probability"] = model.predict_proba(pdf[FEATUR
+    pdf["fraud_probability"] = model.predict_proba(pdf[FEATURES])[:, 1]
+    pdf.to_sql("predictions", engine, if_exists="append", index=False)
+    print(f"Batch {batch_id}: {len(pdf)} transactions, {int(pdf['prediction'].sum())} flagged as fraud (model v{model_version})")
+
+
+# 3. start Spark with the Kafka connector
+spark = (
+    SparkSession.builder.appName("fraud-streaming")
+    .config("spark.jars.packages", f"org.apache.spark:spark-sql-kafka-0-10_2.13:{pyspark.__version__}")
+    .config("spark.hadoop.fs.defaultFS", "file:///")
+    .getOrCreate()
+)
+spark.sparkContext.setLogLevel("WARN")
+
+# 4. read the Kafka topic as an endless stream
+raw = (
+    spark.readStream.format("kafka")
+    .option("kafka.bootstrap.servers", "localhost:9092")
+    .option("subscribe", "transactions")
+    .option("startingOffsets", "latest")
+    .load()
+)
+transactions = raw.select(from_json(col("value").cast("string"), schema).alias("t")).select("t.*")
+
+# 5. for each micro-batch: predict + write to MySQL
+query = (
+    transactions.writeStream.foreachBatch(predict_batch)
+    .option("checkpointLocation", "checkpoints/streaming")
+    .trigger(processingTime="5 seconds")
+    .start()
+)
+print("Streaming started, waiting for transactions...")
+query.awaitTermination()

@@ -1,0 +1,24 @@
+name: CI
+on: [push]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r requirements-ci.txt
+
+      - name: 1. Tests
+        run: pytest
+
+      - name: 2. Data validation
+        run: |
+          python generator.py
+          python -c "import pandas as pd; from validate import schema; schema.validate(pd.read_csv('data/transactions.csv')); print('Data valid')"
+
+      - name: 3. Quality gate
+        run: python train.py
