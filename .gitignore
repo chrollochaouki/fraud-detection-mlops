@@ -4,4 +4,4 @@ __pycache__/
 .env
 mlruns/
 mlflow.db
-checkpoints/
+checkpoints/data/retrain.csv
